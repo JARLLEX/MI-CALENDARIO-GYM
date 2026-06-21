@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Calendario Gym - Julio 2026</title>
+<style>
+:root {
+--bg-gradient: linear-gradient(135deg, #fedac2 0%, #edb5bf 50%, #d5e1df 100%);
+--card-bg: rgba(255, 255, 255, 0.75);
+--text-main: #4a3f45;
+--gym-success: #b5e2b9;
+--gym-fail: #f3b0b0;
+--rest-day: #e2e7f0;
+--accent: #dca7b2;
+}
+
+body {
+font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+background: var(--bg-gradient);
+min-height: 100vh;
+margin: 0;
+padding: 20px;
+display: flex;
+justify-content: center;
+align-items: center;
+color: var(--text-main);
+}
+
+.calendar-container {
+background: var(--card-bg);
+backdrop-filter: blur(12px);
+-webkit-backdrop-filter: blur(12px);
+border-radius: 24px;
+padding: 30px;
+width: 100%;
+max-width: 1000px;
+box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.08);
+border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+header {
+text-align: center;
+margin-bottom: 30px;
+}
+
+h1 {
+margin: 0;
+font-size: 2.5rem;
+font-weight: 600;
+letter-spacing: -0.5px;
+background: linear-gradient(45deg, #a770ef, #cf8bf3, #fdb99b);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+}
+
+.subtitle {
+margin-top: 5px;
+font-size: 1rem;
+opacity: 0.8;
+}
+
+.weekdays {
+display: grid;
+grid-template-columns: repeat(7, 1fr);
+text-align: center;
+font-weight: 600;
+margin-bottom: 15px;
+text-transform: uppercase;
+font-size: 0.85rem;
+letter-spacing: 1px;
+opacity: 0.7;
+}
+
+.days-grid {
+display: grid;
+grid-template-columns: repeat(7, 1fr);
+gap: 12px;
+}
+
+.day-card {
+background: rgba(255, 255, 255, 0.4);
+border: 1px solid rgba(255, 255, 255, 0.6);
+border-radius: 16px;
+padding: 12px;
+min-height: 120px;
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+transition: all 0.3s ease;
+}
+
+.day-card:hover:not(.empty, .rest) {
+transform: translateY(-3px);
+box-shadow: 0 5px 15px rgba(0,0,0,0.04);
+}
+
+.day-number {
+font-weight: 700;
+font-size: 1.1rem;
+margin-bottom: 5px;
+}
+
+.empty {
+background: transparent;
+border: none;
+}
+
+/* Días de descanso (Sábado y Domingo) */
+.rest {
+background: rgba(226, 231, 240, 0.4);
+border: 1px dashed rgba(0, 0, 0, 0.1);
+color: #8a94a6;
+}
+.rest .status-emoji {
+font-size: 1.2rem;
+text-align: center;
+margin: auto 0;
+}
+
+/* Botones de Estado Lunes-Viernes */
+.status-actions {
+display: flex;
+gap: 6px;
+margin-bottom: 8px;
+}
+
+.btn-status {
+flex: 1;
+border: none;
+padding: 6px;
+border-radius: 8px;
+cursor: pointer;
+font-size: 0.9rem;
+transition: background 0.2s;
+background: rgba(255,255,255,0.7);
+}
+
+.btn-status:hover {
+filter: brightness(0.95);
+}
+
+/* Estados dinámicos aplicados por JS */
+.day-card.status-success {
+background: var(--gym-success) !important;
+border-color: #a3d4a8;
+}
+.day-card.status-fail {
+background: var(--gym-fail) !important;
+border-color: #e69d9d;
+}
+
+/* Área de texto para la rutina */
+.routine-input {
+width: 100%;
+border: 1px solid rgba(0, 0, 0, 0.05);
+background: rgba(255, 255, 255, 0.5);
+border-radius: 8px;
+padding: 5px;
+font-size: 0.8rem;
+resize: none;
+box-sizing: border-box;
+font-family: inherit;
+color: var(--text-main);
+}
+
+.routine-input:focus {
+outline: none;
+background: white;
+border-color: var(--accent);
+}
+
+.rest .routine-input {
+display: none;
+}
+</style>
+</head>
+<body>
+
+<div class="calendar-container">
+<header>
+<h1>Julio 2026</h1>
+<div class="subtitle">Haz que cada día cuente ✨</div>
+</header>
+
+<div class="weekdays">
+<div>Lun</div>
+<div>Mar</div>
+<div>Mié</div>
+<div>Jue</div>
+<div>Vie</div>
+<div>Sáb</div>
+<div>Dom</div>
+</div>
+
+<div class="days-grid" id="calendarDays">
+</div>
+</div>
+
+<script>
+// Configuración de Julio 2026: Empieza un Miércoles (2 días vacíos al inicio: Lun, Mar)
+const totalDays = 31;
+const startOffset = 2;
+
+const calendarDaysContainer = document.getElementById('calendarDays');
+
+// Cargar datos guardados previamente
+const savedData = JSON.parse(localStorage.getItem('gymCalendarJulio2026')) || {};
+
+// Guardar datos en LocalStorage
+function saveData() {
+localStorage.setItem('gymCalendarJulio2026', JSON.stringify(savedData));
+}
+
+// Generar espacios vacíos para cuadrar el inicio de mes
+for (let i = 0; i < startOffset; i++) {
+const emptyDiv = document.createElement('div');
+emptyDiv.classList.add('day-card', 'empty');
+calendarDaysContainer.appendChild(emptyDiv);
+}
+
+// Generar los 31 días de Julio
+for (let day = 1; day <= totalDays; day++) {
+// Calcular qué día de la semana cae (0=Lun, 1=Mar, ..., 5=Sáb, 6=Dom)
+const dayOfWeek = (startOffset + day - 1) % 7;
+const isWeekend = (dayOfWeek === 5 || dayOfWeek === 6);
+
+const dayCard = document.createElement('div');
+dayCard.classList.add('day-card');
+
+// Estructura interna básica
+dayCard.innerHTML = `<div class="day-number">${day}</div>`;
+
+if (isWeekend) {
+// Configuración de fin de semana (Descanso)
+dayCard.classList.add('rest');
+dayCard.innerHTML += `<div class="status-emoji">🏼‍💤 Descanso</div>`;
+} else {
+// Configuración de días hábiles (Lunes a Viernes)
+const dayKey = `day-${day}`;
+const currentStatus = savedData[dayKey]?.status || '';
+const currentText = savedData[dayKey]?.text || '';
+
+// Aplicar estado guardado si existe
+if (currentStatus === 'success') dayCard.classList.add('status-success');
+if (currentStatus === 'fail') dayCard.classList.add('status-fail');
+
+// Mostrar el emoji correspondiente o los botones si no hay selección
+let actionContent = '';
+if (currentStatus === 'success') {
+actionContent = `<button class="btn-status" onclick="setStatus(${day}, '')">🏋️‍♂️</button>`;
+} else if (currentStatus === 'fail') {
+actionContent = `<button class="btn-status" onclick="setStatus(${day}, '')">❌</button>`;
+} else {
+actionContent = `
+<button class="btn-status" onclick="setStatus(${day}, 'success')">🏋️‍♂️</button>
+<button class="btn-status" onclick="setStatus(${day}, 'fail')">❌</button>
+`;
+}
+
+dayCard.innerHTML += `
+<div class="status-actions" id="actions-${day}">
+${actionContent}
+</div>
+<textarea class="routine-input" id="text-${day}" rows="2" placeholder="¿Qué entrenaste hoy?" oninput="saveText(${day}, this.value)">${currentText}</textarea>
+`;
+}
+
+calendarDaysContainer.appendChild(dayCard);
+}
+
+// Función para cambiar y alternar el estado del día
+window.setStatus = function(day, status) {
+const dayKey = `day-${day}`;
+const card = document.getElementById(`actions-${day}`).parentElement;
+const actionsDiv = document.getElementById(`actions-${day}`);
+
+if (!savedData[dayKey]) savedData[dayKey] = { status: '', text: '' };
+
+// Resetear clases de estado anteriores
+card.classList.remove('status-success', 'status-fail');
+
+if (status === 'success') {
+card.classList.add('status-success');
+savedData[dayKey].status = 'success';
+actionsDiv.innerHTML = `<button class="btn-status" onclick="setStatus(${day}, '')">🏋️‍♂️</button>`;
+} else if (status === 'fail') {
+card.classList.add('status-fail');
+savedData[dayKey].status = 'fail';
+actionsDiv.innerHTML = `<button class="btn-status" onclick="setStatus(${day}, '')">❌</button>`;
+} else {
+// Si se hace clic de nuevo en el emoji, vuelve al estado inicial para elegir
+savedData[dayKey].status = '';
+actionsDiv.innerHTML = `
+<button class="btn-status" onclick="setStatus(${day}, 'success')">🏋️‍♂️</button>
+<button class="btn-status" onclick="setStatus(${day}, 'fail')">❌</button>
+`;
+}
+saveData();
+};
+
+// Función para guardar el texto introducido
+window.saveText = function(day, text) {
+const dayKey = `day-${day}`;
+if (!savedData[dayKey]) savedData[dayKey] = { status: '', text: '' };
+savedData[dayKey].text = text;
+saveData();
+};
+</script>
+</body>
+</html>
